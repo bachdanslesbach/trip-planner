@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+@theme {
+  --color-mer: #1F4E78;
+  --color-mer-soft: #2D6BA0;
+  --color-bocage: #5B7C3E;
+  --color-sable: #E8DAB2;
+  --color-terracotta: #C97B5E;
+  --color-pierre: #F5F1E8;
+  --color-ardoise: #3A3A3A;
+  --color-ardoise-soft: #6B6B6B;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Georgia", "Times New Roman", serif;
+
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}
+
+/*
+ * Mode sombre auto via la préférence système. Les valeurs des variables
+ * Tailwind sont écrasées et `bg-white` (utilisé pour les cards) est
+ * remappé vers un gris sombre. Pas de toggle utilisateur pour l'instant.
+ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-mer: #6FA3D8;
+    --color-mer-soft: #4A7CA8;
+    --color-bocage: #8FBE6E;
+    --color-sable: #3A3B45;
+    --color-terracotta: #E3936E;
+    --color-pierre: #14151B;
+    --color-ardoise: #E8E8E8;
+    --color-ardoise-soft: #9AA0AB;
+    --color-white-card: #1F2028;
+  }
+
+  .bg-white { background-color: var(--color-white-card) !important; }
+  /* Restaure les pills/avatars qui doivent garder leur fond explicite */
+  .bg-mer, .bg-mer\/10, .bg-mer-soft, .bg-bocage, .bg-bocage\/10,
+  .bg-terracotta, .bg-terracotta\/10, .bg-terracotta\/30, .bg-ardoise {
+    background-color: var(--tw-bg-already);
+  }
+
+  /* Inputs en mode sombre */
+  input, textarea, select {
+    background-color: var(--color-white-card) !important;
+    color: var(--color-ardoise);
+  }
+  input::placeholder, textarea::placeholder { color: var(--color-ardoise-soft); }
+
+  /* Border par défaut plus douce */
+  .border-sable\/40, .border-sable\/60, .border-sable { border-color: var(--color-sable); }
+
+  /* Ring focus + ombres légèrement plus visibles */
+  .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0,0,0,0.4); }
+  .shadow-md { box-shadow: 0 4px 6px -1px rgba(0,0,0,0.5), 0 2px 4px -2px rgba(0,0,0,0.4); }
+  .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.6); }
+
+  /* Tuiles Leaflet : ajoute un léger filtre pour s'intégrer en sombre */
+  .leaflet-tile {
+    filter: brightness(0.85) contrast(0.95) saturate(0.85) hue-rotate(-10deg);
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-pierre);
+    color: var(--color-ardoise);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    letter-spacing: -0.01em;
+  }
+
+  .pb-safe {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0) + 1rem);
+  }
+  .pt-safe {
+    padding-top: calc(env(safe-area-inset-top, 0) + 0.75rem);
+  }
+}
