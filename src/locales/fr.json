@@ -89,8 +89,30 @@
     "recent": "Récents",
     "popular": "Plus populaires",
     "empty": "Aucune activité",
+    "emptyInSubcat": "Aucune activité dans \"{{subcat}}\"",
+    "tryOther": "Essaie une autre sous-catégorie.",
     "emptyMessage": "À toi d'ajouter la première idée !",
     "addOne": "Ajouter une idée"
+  },
+  "categoryPage": {
+    "dishesTitle": "Cuisine maison",
+    "filmsTitle": "Films & séries",
+    "restaurantsTitle": "Restaurants",
+    "filmsEmpty": "Aucun film proposé pour le moment. Ajoutes-en un !",
+    "restaurantsEmpty": "Aucun restaurant pour le moment. Propose-en un !",
+    "dishesEmpty": "Rien pour le moment",
+    "generic": "Rien pour le moment",
+    "lance": "À toi de lancer la liste !"
+  },
+  "games": {
+    "title": "Jeux de société",
+    "subtitle": "{{count}} jeux · Pour les soirées",
+    "empty": "Aucun jeu proposé",
+    "emptyMessage": "Ajoute un jeu que la famille pourrait apprécier.",
+    "addAGame": "Ajouter un jeu",
+    "players": "Joueurs",
+    "duration": "Durée",
+    "difficulty": "Difficulté"
   },
   "ideas": {
     "title": "Idées",

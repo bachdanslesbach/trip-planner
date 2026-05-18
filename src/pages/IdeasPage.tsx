@@ -1,10 +1,12 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Film, UtensilsCrossed, Dice5, Utensils, Sparkles, Plus } from 'lucide-react'
 import { useItems } from '@/hooks/useItems'
 import { pluralize } from '@/lib/helpers'
 
 export function IdeasPage() {
+  const { t } = useTranslation()
   const films = useItems('film')
   const dishes = useItems('dish')
   const games = useItems('game')
@@ -12,14 +14,12 @@ export function IdeasPage() {
   const customs = useItems('custom')
 
   const builtinCards = [
-    { to: '/restaurants', label: 'Restaurants', icon: Utensils, color: 'bg-mer', count: restaurants.data?.length ?? 0 },
-    { to: '/cuisine', label: 'Cuisine maison', icon: UtensilsCrossed, color: 'bg-terracotta', count: dishes.data?.length ?? 0 },
-    { to: '/jeux', label: 'Jeux de société', icon: Dice5, color: 'bg-bocage', count: games.data?.length ?? 0 },
-    { to: '/films', label: 'Films & séries', icon: Film, color: 'bg-mer-soft', count: films.data?.length ?? 0 },
+    { to: '/restaurants', label: t('ideas.restaurants'), icon: Utensils, color: 'bg-mer', count: restaurants.data?.length ?? 0 },
+    { to: '/cuisine', label: t('ideas.homeCooking'), icon: UtensilsCrossed, color: 'bg-terracotta', count: dishes.data?.length ?? 0 },
+    { to: '/jeux', label: t('ideas.boardGames'), icon: Dice5, color: 'bg-bocage', count: games.data?.length ?? 0 },
+    { to: '/films', label: t('ideas.filmsAndShows'), icon: Film, color: 'bg-mer-soft', count: films.data?.length ?? 0 },
   ]
 
-  // Groupes personnalisés : un par valeur unique de subcategory chez les
-  // items de catégorie 'custom'.
   const customGroups = useMemo(() => {
     const counts = new Map<string, number>()
     for (const i of customs.data ?? []) {
@@ -27,17 +27,15 @@ export function IdeasPage() {
       counts.set(i.subcategory, (counts.get(i.subcategory) ?? 0) + 1)
     }
     return Array.from(counts.entries())
-      .sort((a, b) => a[0].localeCompare(b[0], 'fr'))
+      .sort((a, b) => a[0].localeCompare(b[0]))
       .map(([name, count]) => ({ name, count }))
   }, [customs.data])
 
   return (
     <div className="px-4 py-4 space-y-4">
       <div>
-        <h2 className="font-serif text-2xl text-mer">Idées</h2>
-        <p className="text-sm text-ardoise-soft mt-0.5">
-          Films, plats, jeux pour les soirées et repas
-        </p>
+        <h2 className="font-serif text-2xl text-mer">{t('ideas.title')}</h2>
+        <p className="text-sm text-ardoise-soft mt-0.5">{t('ideas.subtitle')}</p>
       </div>
       <div className="grid grid-cols-1 gap-3">
         {builtinCards.map(({ to, label, icon: Icon, color, count }) => (
@@ -67,7 +65,7 @@ export function IdeasPage() {
             </span>
             <div className="flex-1">
               <div className="font-serif text-lg text-ardoise">{name}</div>
-              <div className="text-xs text-ardoise-soft">{pluralize(count, 'idée', 'idées')} · groupe perso</div>
+              <div className="text-xs text-ardoise-soft">{pluralize(count, 'idée', 'idées')} · {t('ideas.customGroup')}</div>
             </div>
           </Link>
         ))}
@@ -80,8 +78,8 @@ export function IdeasPage() {
             <Plus className="w-6 h-6" />
           </span>
           <div className="flex-1">
-            <div className="font-serif text-base">Créer un nouveau groupe</div>
-            <div className="text-xs">Ajouter → catégorie "Autre" → donne un nom (Lectures, Musique…)</div>
+            <div className="font-serif text-base">{t('ideas.createGroup')}</div>
+            <div className="text-xs">{t('ideas.createGroupHint')}</div>
           </div>
         </Link>
       </div>

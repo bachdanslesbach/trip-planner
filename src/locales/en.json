@@ -89,8 +89,30 @@
     "recent": "Recent",
     "popular": "Most popular",
     "empty": "No activities yet",
+    "emptyInSubcat": "No activity in \"{{subcat}}\"",
+    "tryOther": "Try another subcategory.",
     "emptyMessage": "Be the first to suggest something!",
     "addOne": "Add an idea"
+  },
+  "categoryPage": {
+    "dishesTitle": "Home cooking",
+    "filmsTitle": "Films & shows",
+    "restaurantsTitle": "Restaurants",
+    "filmsEmpty": "No films suggested yet. Add one!",
+    "restaurantsEmpty": "No restaurants yet. Suggest one!",
+    "dishesEmpty": "Nothing yet",
+    "generic": "Nothing yet",
+    "lance": "Start the list!"
+  },
+  "games": {
+    "title": "Board games",
+    "subtitle": "{{count}} games · For evenings",
+    "empty": "No games suggested",
+    "emptyMessage": "Add a game the group might enjoy.",
+    "addAGame": "Add a game",
+    "players": "Players",
+    "duration": "Duration",
+    "difficulty": "Difficulty"
   },
   "ideas": {
     "title": "Ideas",

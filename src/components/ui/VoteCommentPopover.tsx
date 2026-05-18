@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import * as Popover from '@radix-ui/react-popover'
 import { MessageSquare, X } from 'lucide-react'
 import { cn } from '@/lib/helpers'
@@ -10,6 +11,7 @@ interface VoteCommentPopoverProps {
 }
 
 export function VoteCommentPopover({ current, onSave, disabled }: VoteCommentPopoverProps) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(current ?? '')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -17,7 +19,6 @@ export function VoteCommentPopover({ current, onSave, disabled }: VoteCommentPop
   useEffect(() => {
     if (open) {
       setDraft(current ?? '')
-      // Focus apres l'animation
       requestAnimationFrame(() => textareaRef.current?.focus())
     }
   }, [open, current])
@@ -41,7 +42,7 @@ export function VoteCommentPopover({ current, onSave, disabled }: VoteCommentPop
           )}
         >
           <MessageSquare className="w-3.5 h-3.5" />
-          {hasComment ? 'Modifier ton mot' : 'Ajouter un mot'}
+          {hasComment ? t('vote.editNote') : t('vote.addNote')}
         </button>
       </Popover.Trigger>
       <Popover.Portal>
@@ -55,7 +56,7 @@ export function VoteCommentPopover({ current, onSave, disabled }: VoteCommentPop
           )}
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-ardoise">Ton commentaire</span>
+            <span className="text-xs font-medium text-ardoise">{t('vote.yourComment')}</span>
             <Popover.Close className="text-ardoise-soft hover:text-ardoise">
               <X className="w-3.5 h-3.5" />
             </Popover.Close>
@@ -64,7 +65,7 @@ export function VoteCommentPopover({ current, onSave, disabled }: VoteCommentPop
             ref={textareaRef}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Ex : à condition d'avoir beau temps, pour les grands, etc."
+            placeholder={t('vote.commentPlaceholder')}
             className="w-full text-sm p-2 border border-sable rounded-lg focus:outline-none focus:ring-2 focus:ring-mer/30 resize-none"
             rows={3}
             maxLength={300}
@@ -76,7 +77,7 @@ export function VoteCommentPopover({ current, onSave, disabled }: VoteCommentPop
               onClick={handleSave}
               className="px-3 py-1.5 bg-mer text-white text-xs rounded-lg font-medium"
             >
-              Enregistrer
+              {t('common.save')}
             </button>
           </div>
           <Popover.Arrow className="fill-white" />

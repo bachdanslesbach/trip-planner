@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Sparkles } from 'lucide-react'
 import { ActivityCard } from '@/components/ActivityCard'
 import { Chip } from '@/components/ui/Chip'
@@ -7,32 +7,31 @@ import { ActivityListSkeleton } from '@/components/ui/Skeleton'
 import { useItems } from '@/hooks/useItems'
 import { useMember } from '@/hooks/useMember'
 import { useMyVotes } from '@/hooks/useVotes'
-import { pluralize } from '@/lib/helpers'
 import type { Category } from '@/types/db'
-
-const CATEGORY_LABELS: Record<Category, string> = {
-  activity: 'Activités',
-  restaurant: 'Restaurants',
-  dish: 'Cuisine',
-  game: 'Jeux',
-  film: 'Films',
-  custom: 'Groupes perso',
-}
 
 const CATEGORY_ORDER: Category[] = ['activity', 'restaurant', 'dish', 'game', 'film', 'custom']
 
 export function AvoterPage() {
+  const { t } = useTranslation()
   const { memberId } = useMember()
   const { data: items, isLoading } = useItems()
   const { data: myVotes } = useMyVotes(memberId)
   const [filter, setFilter] = useState<Category | 'all'>('all')
+
+  const CATEGORY_LABELS: Record<Category, string> = {
+    activity: t('categories.activity'),
+    restaurant: t('categories.restaurant'),
+    dish: t('categories.dish'),
+    game: t('categories.game'),
+    film: t('categories.film'),
+    custom: t('categories.custom'),
+  }
 
   const unvoted = useMemo(() => {
     if (!items || !memberId) return []
     return items
       .filter((i) => !myVotes?.has(i.id))
       .sort((a, b) => {
-        // Activités d'abord, puis restaurants, puis cuisine, etc., et par date desc à l'intérieur
         const ai = CATEGORY_ORDER.indexOf(a.category)
         const bi = CATEGORY_ORDER.indexOf(b.category)
         if (ai !== bi) return ai - bi
@@ -55,25 +54,25 @@ export function AvoterPage() {
 
   if (!memberId) {
     return (
-      <div className="px-4 py-8 text-center text-ardoise-soft">Choisis ton prénom.</div>
+      <div className="px-4 py-8 text-center text-ardoise-soft">{t('welcome.pickYourName')}</div>
     )
   }
 
   return (
     <div className="px-4 py-4 space-y-4">
       <div>
-        <h2 className="font-serif text-2xl text-mer">À noter</h2>
+        <h2 className="font-serif text-2xl text-mer">{t('avoter.title')}</h2>
         <p className="text-sm text-ardoise-soft mt-0.5">
           {unvoted.length === 0
-            ? 'Tu as voté sur tout — bravo !'
-            : `${pluralize(unvoted.length, 'idée', 'idées')} qui ${unvoted.length > 1 ? 'attendent' : 'attend'} ton avis`}
+            ? t('avoter.allDone')
+            : t(unvoted.length > 1 ? 'avoter.subtitle' : 'avoter.subtitleSingular', { count: unvoted.length })}
         </p>
       </div>
 
       {unvoted.length > 0 && CATEGORY_ORDER.filter((c) => (countsByCategory[c] ?? 0) > 0).length > 1 && (
         <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-none">
           <Chip active={filter === 'all'} onClick={() => setFilter('all')}>
-            Tout · {unvoted.length}
+            {t('activities.all')} · {unvoted.length}
           </Chip>
           {CATEGORY_ORDER.filter((c) => (countsByCategory[c] ?? 0) > 0).map((c) => (
             <Chip key={c} active={filter === c} onClick={() => setFilter(c)}>
@@ -90,11 +89,8 @@ export function AvoterPage() {
           <div className="mx-auto w-16 h-16 rounded-full bg-bocage/10 flex items-center justify-center text-bocage">
             <Sparkles className="w-8 h-8" />
           </div>
-          <h3 className="font-serif text-xl text-mer">Tout est noté</h3>
-          <p className="text-sm text-ardoise-soft">
-            Tu peux <Link to="/calendrier" className="text-mer underline">remplir le calendrier</Link>{' '}
-            ou <Link to="/ajouter" className="text-mer underline">proposer une idée</Link>.
-          </p>
+          <h3 className="font-serif text-xl text-mer">{t('avoter.allDone')}</h3>
+          <p className="text-sm text-ardoise-soft">{t('avoter.allDoneMessage')}</p>
         </div>
       )}
 
@@ -111,7 +107,7 @@ export function AvoterPage() {
 
       {!isLoading && filtered.length === 0 && unvoted.length > 0 && (
         <p className="text-center text-ardoise-soft py-8 italic text-sm">
-          Aucun item à noter dans cette catégorie.
+          {t('avoter.noneInCategory')}
         </p>
       )}
     </div>

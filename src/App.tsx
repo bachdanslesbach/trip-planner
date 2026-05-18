@@ -101,30 +101,9 @@ function RoutesInner() {
           }
         >
           <Route path="/activites" element={<ActivitiesPage />} />
-          <Route
-            path="/films"
-            element={
-              <SimpleCategoryPage
-                category="film"
-                title="Films & séries"
-                emptyMessage="Aucun film proposé pour le moment. Ajoutes-en un !"
-              />
-            }
-          />
-          <Route
-            path="/cuisine"
-            element={<SimpleCategoryPage category="dish" title="Cuisine maison" />}
-          />
-          <Route
-            path="/restaurants"
-            element={
-              <SimpleCategoryPage
-                category="restaurant"
-                title="Restaurants"
-                emptyMessage="Aucun restaurant pour le moment. Propose-en un !"
-              />
-            }
-          />
+          <Route path="/films" element={<SimpleCategoryPage category="film" />} />
+          <Route path="/cuisine" element={<SimpleCategoryPage category="dish" />} />
+          <Route path="/restaurants" element={<SimpleCategoryPage category="restaurant" />} />
           <Route path="/jeux" element={<GamesPage />} />
           <Route path="/idees" element={<IdeasPage />} />
           <Route path="/ajouter" element={<AddItemPage />} />

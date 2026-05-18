@@ -1,18 +1,10 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import * as RadioGroup from '@radix-ui/react-radio-group'
 import { MapPin, Search } from 'lucide-react'
 import { cn, parseGeolocationInput, geocodeNominatim } from '@/lib/helpers'
 import { useItems } from '@/hooks/useItems'
 import type { Category, Item } from '@/types/db'
-
-const CATEGORIES: Array<{ value: Category; label: string }> = [
-  { value: 'activity', label: 'Activité' },
-  { value: 'restaurant', label: 'Restaurant' },
-  { value: 'film', label: 'Film / série' },
-  { value: 'dish', label: 'Plat / repas' },
-  { value: 'game', label: 'Jeu de société' },
-  { value: 'custom', label: 'Autre (groupe perso)' },
-]
 
 export interface ItemFormValues {
   category: Category
@@ -100,7 +92,6 @@ export function payloadFromValues(form: ItemFormValues): Record<string, unknown>
     payload.duration = form.duration || null
     payload.meta = { players: form.players, difficulty: form.difficulty }
   } else if (form.category === 'custom') {
-    // Pour custom, la sous-catégorie sert de nom de groupe
     payload.subcategory = form.subcategory || null
   }
   return payload
@@ -108,7 +99,6 @@ export function payloadFromValues(form: ItemFormValues): Record<string, unknown>
 
 interface ItemFormProps {
   initial?: ItemFormValues
-  /** En édition on verrouille la catégorie (changer de catégorie sème la zizanie). */
   lockCategory?: boolean
   submitLabel: string
   onSubmit: (values: ItemFormValues) => Promise<void> | void
@@ -122,12 +112,20 @@ export function ItemForm({
   onSubmit,
   onCancel,
 }: ItemFormProps) {
+  const { t } = useTranslation()
   const [form, setForm] = useState<ItemFormValues>(initial ?? emptyValues())
   const [submitting, setSubmitting] = useState(false)
   const { data: allItems } = useItems()
 
-  // Sous-catégories existantes filtrées par la catégorie actuelle, triées
-  // par fréquence d'utilisation. Alimente le datalist d'autocomplete.
+  const CATEGORIES: Array<{ value: Category; label: string }> = [
+    { value: 'activity', label: t('addItem.categories.activity') },
+    { value: 'restaurant', label: t('addItem.categories.restaurant') },
+    { value: 'film', label: t('addItem.categories.film') },
+    { value: 'dish', label: t('addItem.categories.dish') },
+    { value: 'game', label: t('addItem.categories.game') },
+    { value: 'custom', label: t('addItem.categories.custom') },
+  ]
+
   const existingSubcategories = (() => {
     const counts = new Map<string, number>()
     for (const it of allItems ?? []) {
@@ -154,13 +152,13 @@ export function ItemForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <fieldset>
-        <legend className="text-sm font-medium text-ardoise mb-2">Catégorie</legend>
+        <legend className="text-sm font-medium text-ardoise mb-2">{t('addItem.category')}</legend>
         <RadioGroup.Root
           value={form.category}
           onValueChange={(v) => setForm({ ...form, category: v as Category })}
           disabled={lockCategory}
           className="grid grid-cols-2 gap-2"
-          aria-label="Catégorie"
+          aria-label={t('addItem.category')}
         >
           {CATEGORIES.map((c) => (
             <RadioGroup.Item
@@ -179,7 +177,7 @@ export function ItemForm({
         </RadioGroup.Root>
       </fieldset>
 
-      <Field label="Titre" required>
+      <Field label={t('addItem.title_')} required>
         <input
           type="text"
           value={form.title}
@@ -190,7 +188,7 @@ export function ItemForm({
         />
       </Field>
 
-      <Field label="Description">
+      <Field label={t('addItem.description')}>
         <textarea
           value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
@@ -201,7 +199,7 @@ export function ItemForm({
 
       {(form.category === 'activity' || form.category === 'restaurant') && (
         <>
-          <Field label={form.category === 'restaurant' ? 'Type de cuisine (ex : italien, brasserie)' : 'Sous-catégorie'}>
+          <Field label={form.category === 'restaurant' ? t('addItem.subcategoryPlaceholderRestaurant') : t('addItem.subcategory')}>
             <input
               type="text"
               value={form.subcategory}
@@ -210,8 +208,8 @@ export function ItemForm({
               list="subcategories-list"
               placeholder={
                 existingSubcategories.length > 0
-                  ? `Choisis ou tape une nouvelle valeur`
-                  : 'Ex : Mer & pêche'
+                  ? t('addItem.subcategoryPick')
+                  : t('addItem.subcategoryPlaceholder')
               }
               autoComplete="off"
             />
@@ -223,7 +221,7 @@ export function ItemForm({
               </datalist>
             )}
           </Field>
-          <Field label="Lieu">
+          <Field label={t('addItem.locationField')}>
             <input
               type="text"
               value={form.location}
@@ -233,7 +231,7 @@ export function ItemForm({
           </Field>
           <GeolocationField form={form} setForm={setForm} />
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Trajet (min)">
+            <Field label={t('addItem.travelMinutes')}>
               <input
                 type="number"
                 value={form.distance_minutes}
@@ -242,26 +240,26 @@ export function ItemForm({
                 min={0}
               />
             </Field>
-            <Field label="Durée">
+            <Field label={t('addItem.duration')}>
               <input
                 type="text"
                 value={form.duration}
                 onChange={(e) => setForm({ ...form, duration: e.target.value })}
                 className={inputCls}
-                placeholder="1 h 30"
+                placeholder={t('addItem.durationPlaceholder')}
               />
             </Field>
           </div>
-          <Field label="Prix">
+          <Field label={t('addItem.price')}>
             <input
               type="text"
               value={form.price}
               onChange={(e) => setForm({ ...form, price: e.target.value })}
               className={inputCls}
-              placeholder="≈ 10 €/pers"
+              placeholder={t('addItem.pricePlaceholder')}
             />
           </Field>
-          <Field label="Bébé-friendly ?">
+          <Field label={t('addItem.babyFriendly')}>
             <select
               value={form.baby_friendly}
               onChange={(e) =>
@@ -269,10 +267,10 @@ export function ItemForm({
               }
               className={inputCls}
             >
-              <option value="unknown">Je ne sais pas</option>
-              <option value="yes">Oui</option>
-              <option value="partial">Partiel</option>
-              <option value="no">Non</option>
+              <option value="unknown">{t('addItem.babyFriendlyOptions.unknown')}</option>
+              <option value="yes">{t('addItem.babyFriendlyOptions.yes')}</option>
+              <option value="partial">{t('addItem.babyFriendlyOptions.partial')}</option>
+              <option value="no">{t('addItem.babyFriendlyOptions.no')}</option>
             </select>
           </Field>
           <label className="flex items-center gap-2 text-sm">
@@ -281,10 +279,10 @@ export function ItemForm({
               checked={form.reservation_needed}
               onChange={(e) => setForm({ ...form, reservation_needed: e.target.checked })}
             />
-            Réservation nécessaire
+            {t('addItem.reservationNeeded')}
           </label>
           {form.reservation_needed && (
-            <Field label="Note de réservation">
+            <Field label={t('addItem.reservationNote')}>
               <input
                 type="text"
                 value={form.reservation_note}
@@ -293,7 +291,7 @@ export function ItemForm({
               />
             </Field>
           )}
-          <Field label="Lien externe (site officiel)">
+          <Field label={t('addItem.externalLink')}>
             <input
               type="url"
               value={form.external_link}
@@ -306,14 +304,14 @@ export function ItemForm({
       )}
 
       {form.category === 'custom' && (
-        <Field label="Nom du groupe" required>
+        <Field label={t('addItem.groupName')} required>
           <input
             type="text"
             value={form.subcategory}
             onChange={(e) => setForm({ ...form, subcategory: e.target.value })}
             className={inputCls}
             list="custom-groups-list"
-            placeholder="Ex : Lectures, Musique, Photos…"
+            placeholder={t('addItem.groupNamePlaceholder')}
             autoComplete="off"
           />
           {existingSubcategories.length > 0 && (
@@ -329,16 +327,16 @@ export function ItemForm({
       {form.category === 'game' && (
         <>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Joueurs">
+            <Field label={t('addItem.players')}>
               <input
                 type="text"
                 value={form.players}
                 onChange={(e) => setForm({ ...form, players: e.target.value })}
                 className={inputCls}
-                placeholder="4-8"
+                placeholder={t('addItem.playersPlaceholder')}
               />
             </Field>
-            <Field label="Durée">
+            <Field label={t('addItem.duration')}>
               <input
                 type="text"
                 value={form.duration}
@@ -348,13 +346,13 @@ export function ItemForm({
               />
             </Field>
           </div>
-          <Field label="Difficulté">
+          <Field label={t('addItem.difficulty')}>
             <input
               type="text"
               value={form.difficulty}
               onChange={(e) => setForm({ ...form, difficulty: e.target.value })}
               className={inputCls}
-              placeholder="Facile"
+              placeholder={t('addItem.difficultyPlaceholder')}
             />
           </Field>
         </>
@@ -367,7 +365,7 @@ export function ItemForm({
             onClick={onCancel}
             className="flex-1 py-3 border border-sable rounded-xl text-ardoise-soft font-medium"
           >
-            Annuler
+            {t('common.cancel')}
           </button>
         )}
         <button
@@ -375,7 +373,7 @@ export function ItemForm({
           disabled={submitting || !form.title.trim() || (form.category === 'custom' && !form.subcategory.trim())}
           className="flex-1 py-3 bg-mer text-white rounded-xl font-medium disabled:opacity-50"
         >
-          {submitting ? 'Enregistrement…' : submitLabel}
+          {submitting ? t('addItem.saving') : submitLabel}
         </button>
       </div>
     </form>
@@ -392,6 +390,7 @@ function GeolocationField({
   form: ItemFormValues
   setForm: (v: ItemFormValues) => void
 }) {
+  const { t } = useTranslation()
   const [linkInput, setLinkInput] = useState('')
   const [status, setStatus] = useState<{ kind: 'idle' | 'ok' | 'short' | 'fail' | 'searching'; msg?: string }>({ kind: 'idle' })
 
@@ -399,7 +398,7 @@ function GeolocationField({
 
   const applyCoords = (lat: number, lng: number, source: string) => {
     setForm({ ...form, latitude: String(lat), longitude: String(lng) })
-    setStatus({ kind: 'ok', msg: `${source} : ${lat.toFixed(5)}, ${lng.toFixed(5)}` })
+    setStatus({ kind: 'ok', msg: `${source}: ${lat.toFixed(5)}, ${lng.toFixed(5)}` })
   }
 
   const handleLinkChange = (val: string) => {
@@ -410,40 +409,37 @@ function GeolocationField({
     }
     const parsed = parseGeolocationInput(val)
     if (parsed && 'latitude' in parsed) {
-      applyCoords(parsed.latitude, parsed.longitude, 'Extrait du lien')
+      applyCoords(parsed.latitude, parsed.longitude, t('geo.extractedFromLink', { lat: parsed.latitude.toFixed(5), lng: parsed.longitude.toFixed(5) }).split(':')[0])
     } else if (parsed && 'shortLink' in parsed) {
-      setStatus({
-        kind: 'short',
-        msg: 'Lien court Google Maps. Ouvre-le, puis copie le lien complet depuis la barre d\'adresse.',
-      })
+      setStatus({ kind: 'short', msg: t('geo.shortLinkError') })
     } else {
-      setStatus({ kind: 'fail', msg: 'Format non reconnu. Colle un lien GMaps complet ou des coords (49.929, 1.083).' })
+      setStatus({ kind: 'fail', msg: t('geo.formatError') })
     }
   }
 
   const handleGeocode = async () => {
     if (!form.location.trim()) {
-      setStatus({ kind: 'fail', msg: 'Remplis d\'abord le champ "Lieu" pour pouvoir géolocaliser.' })
+      setStatus({ kind: 'fail', msg: t('setup.errorLocationFirst') })
       return
     }
-    setStatus({ kind: 'searching', msg: 'Recherche en cours…' })
+    setStatus({ kind: 'searching', msg: t('common.loading') })
     const result = await geocodeNominatim(form.location)
     if (result) {
-      applyCoords(result.latitude, result.longitude, 'Trouvé sur OpenStreetMap')
+      applyCoords(result.latitude, result.longitude, 'OSM')
     } else {
-      setStatus({ kind: 'fail', msg: 'Pas trouvé. Colle un lien Google Maps ou saisis manuellement.' })
+      setStatus({ kind: 'fail', msg: t('geo.geocodeNotFound') })
     }
   }
 
   return (
     <div className="space-y-2">
-      <Field label="Lien Google Maps ou coordonnées (optionnel)">
+      <Field label={t('setup.gpsLink')}>
         <input
           type="text"
           value={linkInput}
           onChange={(e) => handleLinkChange(e.target.value)}
           className={inputCls}
-          placeholder="Colle un lien GMaps ou 49.929, 1.083"
+          placeholder={t('setup.gpsLinkPlaceholder')}
         />
       </Field>
       <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -454,7 +450,7 @@ function GeolocationField({
           className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-mer border border-mer/40 rounded-lg hover:bg-mer/5 disabled:opacity-50"
         >
           <Search className="w-3 h-3" />
-          Géolocaliser depuis le lieu
+          {t('geo.geocodeFromLocation')}
         </button>
         {hasCoords && (
           <span className="inline-flex items-center gap-1 text-bocage">
@@ -468,7 +464,7 @@ function GeolocationField({
                 setLinkInput('')
               }}
               className="text-ardoise-soft hover:text-terracotta ml-1"
-              title="Effacer"
+              title={t('common.delete')}
             >
               ×
             </button>

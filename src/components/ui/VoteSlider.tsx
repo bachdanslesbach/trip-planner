@@ -1,4 +1,5 @@
-import { cn, VOTE_LABELS } from '@/lib/helpers'
+import { useTranslation } from 'react-i18next'
+import { cn } from '@/lib/helpers'
 
 interface VoteSliderProps {
   value: number | null
@@ -7,11 +8,11 @@ interface VoteSliderProps {
 }
 
 /**
- * Échelle de vote discrète à 5 boutons (0 → 4).
- * Plus fiable au touch que le slider Radix qui était capricieux sur iOS.
- * Cliquer un autre bouton met à jour le vote, pas besoin de "valider".
+ * Discrete 5-button vote scale (0 → 4).
+ * Tap-based, no drag — much more reliable on iOS Safari than a slider.
  */
 export function VoteSlider({ value, onChange, disabled = false }: VoteSliderProps) {
+  const { t } = useTranslation()
   const hasVoted = value !== null
 
   return (
@@ -21,10 +22,10 @@ export function VoteSlider({ value, onChange, disabled = false }: VoteSliderProp
           'font-medium shrink-0',
           hasVoted ? 'text-mer' : 'text-ardoise-soft',
         )}>
-          {hasVoted ? `Ton vote : ${value}/4` : 'Note de 0 à 4'}
+          {hasVoted ? t('vote.yourVote', { score: value }) : t('vote.rateBetween')}
         </span>
         <span className="text-ardoise-soft italic text-right truncate">
-          {hasVoted ? VOTE_LABELS[value!] : '0 = non · 4 = j\'adore'}
+          {hasVoted ? t(`vote.labels.${value}` as const) : t('vote.noLegend')}
         </span>
       </div>
       <div className="grid grid-cols-5 gap-1.5">
@@ -37,7 +38,7 @@ export function VoteSlider({ value, onChange, disabled = false }: VoteSliderProp
               type="button"
               onClick={() => onChange(n)}
               disabled={disabled}
-              aria-label={`Note ${n} : ${VOTE_LABELS[n]}`}
+              aria-label={`${n}: ${t(`vote.labels.${n}` as const)}`}
               aria-pressed={selected}
               className={cn(
                 'py-2.5 rounded-lg border-2 font-semibold text-base transition-all select-none',

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ActivityCard } from '@/components/ActivityCard'
 import { Chip } from '@/components/ui/Chip'
 import { SortToggle, type SortMode } from '@/components/ui/SortToggle'
@@ -7,9 +8,10 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { useItems } from '@/hooks/useItems'
 import { useMember } from '@/hooks/useMember'
 import { useMyVotes } from '@/hooks/useVotes'
-import { SUBCATEGORY_ORDER, pluralize } from '@/lib/helpers'
+import { SUBCATEGORY_ORDER } from '@/lib/helpers'
 
 export function ActivitiesPage() {
+  const { t } = useTranslation()
   const [subcat, setSubcat] = useState<string | null>(null)
   const [sort, setSort] = useState<SortMode>('recent')
   const { memberId } = useMember()
@@ -39,16 +41,16 @@ export function ActivitiesPage() {
   return (
     <div className="px-4 py-4 space-y-4">
       <div>
-        <h2 className="font-serif text-2xl text-mer">Activités</h2>
+        <h2 className="font-serif text-2xl text-mer">{t('activities.title')}</h2>
         <p className="text-sm text-ardoise-soft mt-0.5">
-          {pluralize(items?.length ?? 0, 'idée', 'idées')} · Note de 0 à 4
+          {t('activities.subtitle', { count: items?.length ?? 0 })}
         </p>
       </div>
 
       <div className="space-y-2">
         <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-none">
           <Chip active={subcat === null} onClick={() => setSubcat(null)}>
-            Toutes
+            {t('activities.all')}
           </Chip>
           {subcategories.map((s) => (
             <Chip key={s} active={subcat === s} onClick={() => setSubcat(s)}>
@@ -75,9 +77,9 @@ export function ActivitiesPage() {
 
       {!isLoading && filtered.length === 0 && (
         <EmptyState
-          title={subcat ? `Aucune activité dans "${subcat}"` : 'Aucune activité'}
-          message={subcat ? 'Essaie une autre sous-catégorie.' : 'À toi d\'ajouter la première idée !'}
-          cta={!subcat ? { label: 'Ajouter une idée', to: '/ajouter' } : undefined}
+          title={subcat ? t('activities.emptyInSubcat', { subcat }) : t('activities.empty')}
+          message={subcat ? t('activities.tryOther') : t('activities.emptyMessage')}
+          cta={!subcat ? { label: t('activities.addOne'), to: '/ajouter' } : undefined}
         />
       )}
     </div>
