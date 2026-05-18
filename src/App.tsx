@@ -8,6 +8,8 @@ import { useRealtimeSync } from '@/hooks/useItems'
 import { useSlotParticipantsRealtime } from '@/hooks/useSlotParticipants'
 import { useItemCommentsRealtime } from '@/hooks/useItemComments'
 import { useTripConfig, useTripConfigRealtime } from '@/hooks/useTripConfig'
+import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 
 // Pages chargées au premier rendu (parcours de démarrage)
 import { WelcomePage } from '@/pages/WelcomePage'
@@ -71,8 +73,19 @@ function RoutesInner() {
   useSlotParticipantsRealtime()
   useItemCommentsRealtime()
   useTripConfigRealtime()
+  const { i18n } = useTranslation()
 
   const { data: config, isLoading } = useTripConfig()
+
+  // Sync the UI language with the trip config (once on load).
+  // If the user has manually overridden via the toggle, the
+  // i18nextLng localStorage value wins (LanguageDetector).
+  useEffect(() => {
+    if (config?.language && !localStorage.getItem('i18nextLng')) {
+      i18n.changeLanguage(config.language)
+    }
+  }, [config?.language, i18n])
+
   if (isLoading) return <PageFallback />
   if (!config) return <SetupWizard />
 

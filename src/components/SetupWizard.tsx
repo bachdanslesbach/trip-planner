@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useCreateTrip } from '@/hooks/useTripConfig'
 import { supabase } from '@/lib/supabase'
 import { useToast } from '@/components/ui/Toast'
@@ -29,6 +30,7 @@ function randomId(): string {
  * future visits.
  */
 export function SetupWizard() {
+  const { t, i18n } = useTranslation()
   const create = useCreateTrip()
   const toast = useToast()
   const qc = useQueryClient()
@@ -73,16 +75,16 @@ export function SetupWizard() {
   const handleGeolocate = async () => {
     if (latitude && longitude) return
     if (!location.trim()) {
-      toast.show({ title: 'Renseigne un lieu d\'abord', variant: 'error' })
+      toast.show({ title: t('setup.errorLocationFirst'), variant: 'error' })
       return
     }
     const result = await geocodeNominatim(location)
     if (result) {
       setLatitude(String(result.latitude))
       setLongitude(String(result.longitude))
-      toast.show({ title: 'Coordonnées trouvées' })
+      toast.show({ title: t('setup.coordsFound') })
     } else {
-      toast.show({ title: 'Lieu non trouvé', description: 'Saisis le lien Google Maps à la place.', variant: 'error' })
+      toast.show({ title: t('setup.locationNotFound'), description: t('setup.locationNotFoundDescription'), variant: 'error' })
     }
   }
 
@@ -92,7 +94,7 @@ export function SetupWizard() {
     if (parsed && 'latitude' in parsed) {
       setLatitude(String(parsed.latitude))
       setLongitude(String(parsed.longitude))
-      toast.show({ title: 'Coordonnées extraites' })
+      toast.show({ title: t('setup.coordsExtracted') })
     }
   }
 
@@ -108,58 +110,77 @@ export function SetupWizard() {
         home_longitude: longitude ? Number(longitude) : undefined,
         language,
       })
-      const rows = validMembers.map((m) => ({
+      // First member becomes admin by default (they're the one setting things up).
+      // Can be reassigned later from member management.
+      const rows = validMembers.map((m, i) => ({
         name: m.name.trim(),
         display_color: m.color,
         is_voter: m.is_voter,
+        is_admin: i === 0,
       }))
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { error } = await supabase.from('family_members').insert(rows as any)
       if (error) throw error
       qc.invalidateQueries({ queryKey: ['family_members'] })
-      toast.show({ title: 'C\'est parti !', description: 'Tu peux maintenant ajouter des activités.' })
+      // Switch the UI language immediately to match the user's choice
+      i18n.changeLanguage(language)
+      toast.show({ title: t('setup.done'), description: t('setup.doneDescription') })
     } catch (e) {
-      toast.show({ title: 'Erreur', description: String(e), variant: 'error' })
+      toast.show({ title: t('common.error'), description: String(e), variant: 'error' })
     }
   }
 
   return (
     <div className="min-h-screen flex items-start justify-center px-4 py-8 bg-pierre">
       <div className="w-full max-w-md space-y-6">
+        {/* Language toggle at the top so users can switch right away */}
+        <div className="flex justify-end">
+          <select
+            value={i18n.language === 'en' ? 'en' : 'fr'}
+            onChange={(e) => {
+              const v = e.target.value as 'fr' | 'en'
+              i18n.changeLanguage(v)
+              setLanguage(v)
+            }}
+            className="text-xs bg-white border border-sable rounded-lg px-2 py-1"
+          >
+            <option value="fr">FR</option>
+            <option value="en">EN</option>
+          </select>
+        </div>
+
         <header className="text-center space-y-2">
-          <h1 className="font-serif text-3xl text-mer">Trip Planner</h1>
-          <p className="text-sm text-ardoise-soft">
-            Configure ton séjour en deux étapes. Tout reste modifiable plus tard.
-          </p>
+          <h1 className="font-serif text-3xl text-mer">{t('setup.title')}</h1>
+          <p className="text-sm text-ardoise-soft">{t('setup.subtitle')}</p>
         </header>
 
         <div className="flex items-center justify-center gap-2 text-xs">
           <span className={cn('px-2 py-1 rounded', step === 1 ? 'bg-mer text-white' : 'bg-pierre text-ardoise-soft border border-sable')}>
-            1. Séjour
+            {t('setup.stepTrip')}
           </span>
           <span className="text-ardoise-soft">→</span>
           <span className={cn('px-2 py-1 rounded', step === 2 ? 'bg-mer text-white' : 'bg-pierre text-ardoise-soft border border-sable')}>
-            2. Participants
+            {t('setup.stepMembers')}
           </span>
         </div>
 
         <div className="bg-white rounded-2xl p-4 border border-sable/40 space-y-4">
           {step === 1 && (
             <>
-              <Field label="Nom du séjour" required>
+              <Field label={t('setup.tripName')} required>
                 <input
                   type="text"
                   value={tripName}
                   onChange={(e) => setTripName(e.target.value)}
                   className={inputCls}
-                  placeholder="Vacances famille 2026"
+                  placeholder={t('setup.tripNamePlaceholder')}
                   required
                   autoFocus
                 />
               </Field>
 
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Date de début" required>
+                <Field label={t('setup.startDate')} required>
                   <input
                     type="date"
                     value={startDate}
@@ -168,7 +189,7 @@ export function SetupWizard() {
                     required
                   />
                 </Field>
-                <Field label="Date de fin" required>
+                <Field label={t('setup.endDate')} required>
                   <input
                     type="date"
                     value={endDate}
@@ -179,22 +200,22 @@ export function SetupWizard() {
                 </Field>
               </div>
 
-              <Field label="Lieu (optionnel)">
+              <Field label={t('setup.location')}>
                 <input
                   type="text"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   className={inputCls}
-                  placeholder="Ex : Marseille, ou nom de la maison"
+                  placeholder={t('setup.locationPlaceholder')}
                 />
               </Field>
 
-              <Field label="Lien Google Maps ou coordonnées (optionnel)">
+              <Field label={t('setup.gpsLink')}>
                 <input
                   type="text"
                   onChange={(e) => handleParseLink(e.target.value)}
                   className={inputCls}
-                  placeholder="Colle un lien GMaps de ton point d'attache"
+                  placeholder={t('setup.gpsLinkPlaceholder')}
                 />
               </Field>
 
@@ -206,7 +227,7 @@ export function SetupWizard() {
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 text-mer border border-mer/40 rounded-lg disabled:opacity-50"
                 >
                   <Search className="w-3 h-3" />
-                  Géolocaliser depuis le lieu
+                  {t('setup.geolocate')}
                 </button>
                 {latitude && longitude && (
                   <span className="inline-flex items-center gap-1 text-bocage">
@@ -216,10 +237,14 @@ export function SetupWizard() {
                 )}
               </div>
 
-              <Field label="Langue de l'app">
+              <Field label={t('setup.language')}>
                 <select
                   value={language}
-                  onChange={(e) => setLanguage(e.target.value as 'fr' | 'en')}
+                  onChange={(e) => {
+                    const v = e.target.value as 'fr' | 'en'
+                    setLanguage(v)
+                    i18n.changeLanguage(v)
+                  }}
                   className={inputCls}
                 >
                   <option value="fr">Français</option>
@@ -233,16 +258,14 @@ export function SetupWizard() {
                 disabled={!canStep2}
                 className="w-full py-3 bg-mer text-white rounded-xl font-medium disabled:opacity-50"
               >
-                Suivant →
+                {t('common.next')} →
               </button>
             </>
           )}
 
           {step === 2 && (
             <>
-              <p className="text-sm text-ardoise-soft">
-                Ajoute au moins une personne (1 à N). Tout le monde pourra voter.
-              </p>
+              <p className="text-sm text-ardoise-soft">{t('setup.membersIntro')}</p>
 
               <div className="space-y-2">
                 {members.map((m, i) => (
@@ -258,14 +281,14 @@ export function SetupWizard() {
                       value={m.name}
                       onChange={(e) => updateMember(m.id, { name: e.target.value })}
                       className={cn(inputCls, 'mt-0 flex-1')}
-                      placeholder={`Prénom ${i + 1}`}
+                      placeholder={t('setup.namePlaceholder', { n: i + 1 })}
                     />
                     {members.length > 1 && (
                       <button
                         type="button"
                         onClick={() => removeMember(m.id)}
                         className="p-2 text-ardoise-soft hover:text-terracotta shrink-0"
-                        title="Retirer"
+                        title={t('common.delete')}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -279,7 +302,7 @@ export function SetupWizard() {
                 onClick={addMember}
                 className="w-full py-2 border border-dashed border-sable rounded-lg text-sm text-ardoise-soft hover:border-mer hover:text-mer inline-flex items-center justify-center gap-1"
               >
-                <Plus className="w-4 h-4" /> Ajouter une personne
+                <Plus className="w-4 h-4" /> {t('setup.addPerson')}
               </button>
 
               <div className="flex gap-2 pt-2">
@@ -288,7 +311,7 @@ export function SetupWizard() {
                   onClick={() => setStep(1)}
                   className="flex-1 py-3 border border-sable rounded-xl text-ardoise-soft"
                 >
-                  ← Retour
+                  ← {t('common.back')}
                 </button>
                 <button
                   type="button"
@@ -296,16 +319,14 @@ export function SetupWizard() {
                   disabled={!canFinish || create.isPending}
                   className="flex-1 py-3 bg-mer text-white rounded-xl font-medium disabled:opacity-50"
                 >
-                  {create.isPending ? 'Création…' : 'C\'est parti !'}
+                  {create.isPending ? t('setup.creating') : t('setup.letsGo')}
                 </button>
               </div>
             </>
           )}
         </div>
 
-        <p className="text-center text-[11px] text-ardoise-soft">
-          Tu peux toujours ajouter / modifier les membres plus tard depuis l'app.
-        </p>
+        <p className="text-center text-[11px] text-ardoise-soft">{t('setup.later')}</p>
       </div>
     </div>
   )

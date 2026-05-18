@@ -1,6 +1,7 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Users, Users2, MessageCircleMore, MapPin, TrendingUp } from 'lucide-react'
+import { Users, Users2, MessageCircleMore, MapPin, TrendingUp, Scale } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useItems } from '@/hooks/useItems'
 import { useAllVotes } from '@/hooks/useVotes'
 import { useFamilyMembers } from '@/hooks/useMember'
@@ -21,13 +22,46 @@ interface ItemWithExtras extends Item {
 }
 
 export function AnalysePage() {
+  const { t } = useTranslation()
   const { data: items, isLoading: itemsLoading } = useItems()
   const { data: votes, isLoading: votesLoading } = useAllVotes()
   const { data: members } = useFamilyMembers()
   const { data: scheduleSlots } = useScheduleSlots()
+  const [weightByEngagement, setWeightByEngagement] = useState(false)
 
   const voters: FamilyMember[] = useMemo(() => (members ?? []).filter((m) => m.is_voter), [members])
   const totalVoters = voters.length
+
+  // Engagement weight per member : how many items they've voted on, normalized
+  // to the most-engaged member. Clamped to [0.5, 1] so a low-engagement vote
+  // still counts noticeably (light weighting, not silencing).
+  const engagementWeights = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const v of votes ?? []) {
+      counts.set(v.member_id, (counts.get(v.member_id) ?? 0) + 1)
+    }
+    const maxCount = Math.max(1, ...Array.from(counts.values()))
+    const w = new Map<string, number>()
+    for (const [mid, c] of counts) {
+      w.set(mid, 0.5 + 0.5 * (c / maxCount))
+    }
+    return w
+  }, [votes])
+
+  const weightedAvg = (itemVotes: Array<{ member_id: string; score: number }>) => {
+    if (itemVotes.length === 0) return 0
+    if (!weightByEngagement) {
+      return itemVotes.reduce((s, v) => s + v.score, 0) / itemVotes.length
+    }
+    let total = 0
+    let weights = 0
+    for (const v of itemVotes) {
+      const w = engagementWeights.get(v.member_id) ?? 1
+      total += v.score * w
+      weights += w
+    }
+    return weights > 0 ? total / weights : 0
+  }
 
   const itemsByIdEx = useMemo(() => {
     const m = new Map<string, ItemWithExtras>()
@@ -36,20 +70,21 @@ export function AnalysePage() {
       const scores = itemVotes.map((v) => v.score)
       const voterIds = new Set(itemVotes.map((v) => v.member_id))
       const votesByMember = new Map(itemVotes.map((v) => [v.member_id, v.score]))
+      const avg = weightedAvg(itemVotes)
       m.set(i.id, {
         ...i,
         scores,
         voterIds,
         votesByMember,
-        avg: scores.length > 0 ? scores.reduce((s, x) => s + x, 0) / scores.length : 0,
+        avg,
         min: scores.length > 0 ? Math.min(...scores) : 0,
         max: scores.length > 0 ? Math.max(...scores) : 0,
         spread: scores.length > 0 ? Math.max(...scores) - Math.min(...scores) : 0,
-        stats: { vote_count: scores.length, avg_score: scores.length > 0 ? scores.reduce((s, x) => s + x, 0) / scores.length : 0 },
+        stats: { vote_count: scores.length, avg_score: avg },
       })
     }
     return m
-  }, [items, votes])
+  }, [items, votes, weightByEngagement, engagementWeights])
 
   const allEx: ItemWithExtras[] = useMemo(() => Array.from(itemsByIdEx.values()), [itemsByIdEx])
 
@@ -146,18 +181,34 @@ export function AnalysePage() {
 
   if (itemsLoading || votesLoading) {
     return (
-      <div className="px-4 py-8 text-center text-ardoise-soft text-sm">Chargement…</div>
+      <div className="px-4 py-8 text-center text-ardoise-soft text-sm">{t('common.loading')}</div>
     )
   }
 
   return (
     <div className="px-4 py-4 space-y-6">
       <div>
-        <h2 className="font-serif text-2xl text-mer">Analyse</h2>
-        <p className="text-sm text-ardoise-soft mt-0.5">
-          Ce qui ressort des votes pour aider à décider
-        </p>
+        <h2 className="font-serif text-2xl text-mer">{t('analyse.title')}</h2>
+        <p className="text-sm text-ardoise-soft mt-0.5">{t('analyse.subtitle')}</p>
       </div>
+
+      <label className="flex items-start gap-2 bg-white rounded-xl p-3 border border-sable/40 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={weightByEngagement}
+          onChange={(e) => setWeightByEngagement(e.target.checked)}
+          className="mt-0.5"
+        />
+        <span className="flex-1">
+          <span className="inline-flex items-center gap-1.5 font-medium text-ardoise text-sm">
+            <Scale className="w-3.5 h-3.5 text-mer" />
+            {t('analyse.weightByEngagement')}
+          </span>
+          <span className="block text-[11px] text-ardoise-soft mt-0.5">
+            {t('analyse.weightByEngagementHint')}
+          </span>
+        </span>
+      </label>
 
       <Section
         icon={<Users className="w-4 h-4" />}

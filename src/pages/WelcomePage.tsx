@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useFamilyMembers, useMember } from '@/hooks/useMember'
 import { useTripConfig } from '@/hooks/useTripConfig'
 import { MemberBadge } from '@/components/ui/MemberBadge'
@@ -8,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { cn, formatDayFr } from '@/lib/helpers'
 
 export function WelcomePage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { data: members, isLoading } = useFamilyMembers()
   const { data: config } = useTripConfig()
@@ -35,7 +37,7 @@ export function WelcomePage() {
       .select()
       .single()
     if (error) {
-      alert('Impossible d\'ajouter ce prénom : ' + error.message)
+      alert(error.message)
       return
     }
     qc.invalidateQueries({ queryKey: ['family_members'] })
@@ -47,20 +49,18 @@ export function WelcomePage() {
     <div className="min-h-screen flex flex-col items-center justify-center px-6 py-12 bg-pierre">
       <div className="max-w-md w-full space-y-8">
         <header className="text-center space-y-2">
-          <h1 className="font-serif text-4xl text-mer">{config?.name ?? 'Trip Planner'}</h1>
+          <h1 className="font-serif text-4xl text-mer">{config?.name ?? t('welcome.appName')}</h1>
           {config && (
             <p className="text-ardoise-soft text-sm">
               {formatDayFr(config.start_date)} → {formatDayFr(config.end_date)}
               {config.location && ` · ${config.location}`}
             </p>
           )}
-          <p className="text-ardoise mt-4">
-            Pour commencer, choisis ton prénom dans la liste.
-          </p>
+          <p className="text-ardoise mt-4">{t('welcome.pickYourName')}</p>
         </header>
 
         {isLoading ? (
-          <p className="text-center text-ardoise-soft">Chargement…</p>
+          <p className="text-center text-ardoise-soft">{t('common.loading')}</p>
         ) : (
           <div className="grid grid-cols-2 gap-3">
             {voters.map((m) => (
@@ -83,7 +83,7 @@ export function WelcomePage() {
           {adding ? (
             <form onSubmit={handleAdd} className="bg-white p-4 rounded-xl border border-sable/60 space-y-3 text-left">
               <label className="block text-sm">
-                Prénom
+                {t('welcome.addNew.firstName')}
                 <input
                   type="text"
                   value={newName}
@@ -94,7 +94,7 @@ export function WelcomePage() {
                 />
               </label>
               <label className="block text-sm">
-                Couleur
+                {t('welcome.addNew.color')}
                 <input
                   type="color"
                   value={newColor}
@@ -108,13 +108,13 @@ export function WelcomePage() {
                   onClick={() => setAdding(false)}
                   className="flex-1 px-3 py-2 text-sm border border-sable rounded-lg text-ardoise-soft"
                 >
-                  Annuler
+                  {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
                   className="flex-1 px-3 py-2 text-sm bg-mer text-white rounded-lg"
                 >
-                  M'ajouter
+                  {t('welcome.addMe')}
                 </button>
               </div>
             </form>
@@ -123,7 +123,7 @@ export function WelcomePage() {
               onClick={() => setAdding(true)}
               className="text-sm text-mer hover:underline"
             >
-              Je ne suis pas dans la liste
+              {t('welcome.notInList')}
             </button>
           )}
         </div>

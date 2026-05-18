@@ -2,10 +2,10 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "vacances-meulers",
+      "name": "trip-planner",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--prefix", "/Users/etienne/project/vacances-meulers-2026"],
-      "port": 5173
+      "runtimeArgs": ["run", "dev", "--prefix", "/Users/etienne/project/trip-planner"],
+      "port": 5174
     }
   ]
 }

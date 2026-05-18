@@ -25,6 +25,7 @@ create table if not exists family_members (
   name text not null unique,
   display_color text,
   is_voter boolean default true,
+  is_admin boolean default false,
   email text,
   created_at timestamptz default now()
 );

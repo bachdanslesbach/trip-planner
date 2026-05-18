@@ -23,6 +23,8 @@ export interface FamilyMember {
   name: string
   display_color: string | null
   is_voter: boolean
+  is_admin: boolean
+  email: string | null
   created_at: string
 }
 

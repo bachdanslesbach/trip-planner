@@ -1,20 +1,14 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Map, Calendar, Plus, Lightbulb, User } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { Map, Calendar, Plus, Lightbulb, User, Languages } from 'lucide-react'
 import { MemberBadge } from '@/components/ui/MemberBadge'
 import { useMember } from '@/hooks/useMember'
 import { useUnvotedCount } from '@/hooks/useUnvotedCount'
 import { useTripConfig } from '@/hooks/useTripConfig'
 import { cn, formatDayShortFr } from '@/lib/helpers'
 
-const TABS = [
-  { to: '/activites', label: 'Activités', icon: Map },
-  { to: '/calendrier', label: 'Calendrier', icon: Calendar },
-  { to: '/ajouter', label: 'Ajouter', icon: Plus, primary: true },
-  { to: '/idees', label: 'Idées', icon: Lightbulb },
-  { to: '/mon-tableau', label: 'Moi', icon: User },
-]
-
 export function Layout() {
+  const { t, i18n } = useTranslation()
   const { memberId, member, clearMember } = useMember()
   const { data: config } = useTripConfig()
   const location = useLocation()
@@ -24,29 +18,57 @@ export function Layout() {
     ? `${formatDayShortFr(config.start_date)} → ${formatDayShortFr(config.end_date)}`
     : ''
 
+  const TABS = [
+    { to: '/activites', label: t('nav.activities'), icon: Map },
+    { to: '/calendrier', label: t('nav.schedule'), icon: Calendar },
+    { to: '/ajouter', label: t('nav.add'), icon: Plus, primary: true },
+    { to: '/idees', label: t('nav.ideas'), icon: Lightbulb },
+    { to: '/mon-tableau', label: t('nav.me'), icon: User },
+  ]
+
+  const toggleLanguage = () => {
+    i18n.changeLanguage(i18n.language === 'en' ? 'fr' : 'en')
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-pierre">
       <header className="bg-white border-b border-sable/60 pt-safe sticky top-0 z-10">
         <div className="px-4 py-3 flex items-center justify-between max-w-3xl mx-auto">
           <div>
             <h1 className="font-serif text-lg leading-tight text-mer">
-              {config?.name ?? 'Trip Planner'}
+              {config?.name ?? t('welcome.appName')}
             </h1>
             {subtitle && <p className="text-[11px] text-ardoise-soft">{subtitle}</p>}
           </div>
-          {member && (
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => {
-                if (confirm(`Quitter le mode "${member.name}" ?`)) clearMember()
-              }}
-              className="flex items-center gap-2 px-2 py-1 rounded-full hover:bg-pierre transition-colors"
-              title="Changer d'identité"
+              onClick={toggleLanguage}
+              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] text-ardoise-soft hover:text-mer border border-sable rounded-full"
+              title={i18n.language === 'en' ? 'Switch to French' : 'Passer en anglais'}
             >
-              <span className="text-sm text-ardoise">{member.name}</span>
-              <MemberBadge name={member.name} color={member.display_color} size="md" />
+              <Languages className="w-3 h-3" />
+              {i18n.language === 'en' ? 'EN' : 'FR'}
             </button>
-          )}
+            {member && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirm(t('common.confirm') + ' ?')) clearMember()
+                }}
+                className="flex items-center gap-2 px-2 py-1 rounded-full hover:bg-pierre transition-colors"
+                title={t('common.edit')}
+              >
+                <span className="text-sm text-ardoise">{member.name}</span>
+                {member.is_admin && (
+                  <span className="text-[9px] uppercase tracking-wider bg-bocage text-white px-1.5 py-0.5 rounded">
+                    {t('admin.badge')}
+                  </span>
+                )}
+                <MemberBadge name={member.name} color={member.display_color} size="md" />
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
